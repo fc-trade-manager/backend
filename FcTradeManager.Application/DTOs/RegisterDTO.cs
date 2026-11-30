@@ -14,7 +14,7 @@ public class RegisterDto
 
     [Required]
     [RegularExpression("^[A-Za-z0-9_]{3,18}$",
-    ErrorMessage = "Username must be 3-20 characters: letters, numbers or underscore.")]
+    ErrorMessage = "Username must be 3-18 characters: letters, numbers or underscore.")]
     public string Username { get; set; } = string.Empty;
 
     [Required]
