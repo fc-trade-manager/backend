@@ -316,10 +316,10 @@ Parâmetros de `GET /api/cards`: `name` (contém), `overall` (mínimo), `positio
 | `POST /api/auth/refresh` / `logout` | `{ "refreshToken" }` | obrigatório |
 | `POST /api/cards/{cardId}/prices` | `{ "price" }` | 200–15.000.000 |
 | `POST /api/watchlist` | `{ "cardId", "targetBuyPrice", "targetSellPrice" }` | ambos 200–15.000.000; compra < venda |
-| `PUT /api/watchlist/{id}` | `{ "buyTarget", "sellTarget" }` | ambos 200–15.000.000; compra < venda |
+| `PUT /api/watchlist/{id}` | `{ "targetBuyPrice", "targetSellPrice" }` | ambos 200–15.000.000; compra < venda |
 | `POST` / `PUT /api/trades` | `{ "cardId", "type", "price", "quantity" }` | preço 200–15.000.000; quantidade 1–100; `type` é `buy` ou `sell` |
 
-> O corpo de criação da watchlist usa `targetBuyPrice`/`targetSellPrice`, enquanto o de atualização usa `buyTarget`/`sellTarget`. A inconsistência é conhecida e foi mantida por ora (a resposta usa `targetBuyPrice`/`targetSellPrice`).
+> O corpo de criação, o de atualização e a resposta da watchlist usam todos `targetBuyPrice` e `targetSellPrice`.
 
 ### Respostas (formatos principais)
 
@@ -468,7 +468,6 @@ O GitHub Actions (`.github/workflows/ci.yml`) restaura, compila e testa a cada p
 - Sem rate limiting; refresh tokens expirados/revogados nunca são removidos.
 - O parser de CSV é mínimo (separa por vírgula, sem aspas).
 - Alertas comparam com o último snapshot, qualquer que seja sua idade.
-- Os nomes dos campos da watchlist diferem entre criação e atualização (veja [API](#api)).
 - Os preços simulados são gerados para toda carta que tenha histórico simulado, não só para as da watchlist.
 - As opções `noise` e `boost` por carta do script não são conhecidas pelo gerador ao vivo; use `PriceSimulation:FridayBoost` para desligar a alta de sexta em todas as cartas.
 - Não implementado: trocar senha / excluir conta, notificações por e-mail ou em tempo real, exportar CSV.
