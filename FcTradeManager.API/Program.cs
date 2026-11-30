@@ -30,6 +30,7 @@ builder.Services.AddScoped<TradeCalculationService>();
 builder.Services.AddScoped<ITradeService, TradeService>();
 builder.Services.AddScoped<IAlertService, AlertService>();
 builder.Services.Configure<PriceSimulationOptions>(builder.Configuration.GetSection("PriceSimulation"));
+builder.Services.Configure<PriceAlertOptions>(builder.Configuration.GetSection("PriceAlert"));
 builder.Services.AddSingleton<IPriceProvider, SimulatedPriceProvider>(); // RF15: swap the source of prices here
 builder.Services.AddHostedService<PriceSimulationBackgroundService>();
 builder.Services.AddHostedService<PriceAlertBackgroundService>();
@@ -77,7 +78,7 @@ builder.Services.AddSwaggerGen(c =>
 
     c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
     {
-        Description = "Informe apenas o token JWT (o prefixo 'Bearer ' é adicionado automaticamente).",
+        Description = "Enter only the JWT token (the 'Bearer ' prefix is added automatically).",
         Name = "Authorization",
         In = ParameterLocation.Header,
         Type = SecuritySchemeType.Http,

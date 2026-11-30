@@ -6,18 +6,36 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace FcTradeManager.Infrastructure.BackgroundServices;
+
+public class PriceAlertOptions
+{
+    public double CheckIntervalSeconds { get; set; } = 60;
+}
 
 public class PriceAlertBackgroundService : BackgroundService
 {
     private readonly IServiceProvider _serviceProvider;
     private readonly ILogger<PriceAlertBackgroundService> _logger;
-    private readonly TimeSpan _checkInterval = TimeSpan.FromMinutes(1);
+    private readonly TimeSpan _checkInterval;
 
-    public PriceAlertBackgroundService(IServiceProvider serviceProvider, ILogger<PriceAlertBackgroundService> logger)
+    internal TimeSpan CheckInterval => _checkInterval;
+
+    public PriceAlertBackgroundService(
+        IServiceProvider serviceProvider,
+        IOptions<PriceAlertOptions> options,
+        ILogger<PriceAlertBackgroundService> logger)
     {
+        var seconds = options.Value.CheckIntervalSeconds;
+        if (seconds <= 0 || !double.IsFinite(seconds))
+            throw new ArgumentOutOfRangeException(
+                nameof(options),
+                "PriceAlert:CheckIntervalSeconds must be a finite number greater than zero.");
+
         _serviceProvider = serviceProvider;
+        _checkInterval = TimeSpan.FromSeconds(seconds);
         _logger = logger;
     }
 

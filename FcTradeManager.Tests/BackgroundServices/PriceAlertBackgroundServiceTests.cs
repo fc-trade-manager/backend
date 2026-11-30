@@ -1,8 +1,11 @@
 using FcTradeManager.Domain.Entities;
 using FcTradeManager.Domain.Enums;
 using FcTradeManager.Infrastructure.BackgroundServices;
+using FcTradeManager.Infrastructure.Data;
 using FcTradeManager.Tests.Support;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using NSubstitute;
 
 namespace FcTradeManager.Tests.BackgroundServices;
@@ -10,8 +13,11 @@ namespace FcTradeManager.Tests.BackgroundServices;
 // RN06 + RN07 running against the database, one evaluation cycle at a time
 public class PriceAlertBackgroundServiceTests
 {
-    private static PriceAlertBackgroundService Service() =>
-        new(Substitute.For<IServiceProvider>(), NullLogger<PriceAlertBackgroundService>.Instance);
+    private static PriceAlertBackgroundService Service(PriceAlertOptions? options = null) =>
+        new(
+            Substitute.For<IServiceProvider>(),
+            Options.Create(options ?? new PriceAlertOptions()),
+            NullLogger<PriceAlertBackgroundService>.Instance);
 
     private sealed class Ctx : IDisposable
     {
@@ -216,6 +222,72 @@ public class PriceAlertBackgroundServiceTests
         Seed.AddSnapshot(c.Db.Context, c.Card.Id, 900, DateTime.UtcNow.AddMinutes(-1), PriceSource.Simulated);
 
         await c.Run();
+
+        Assert.Single(c.Alerts());
+    }
+
+    [Fact]
+    public void Default_check_interval_is_60_seconds()
+    {
+        var service = Service();
+
+        Assert.Equal(TimeSpan.FromSeconds(60), service.CheckInterval);
+    }
+
+    [Fact]
+    public void Custom_check_interval_is_applied()
+    {
+        var service = Service(new PriceAlertOptions { CheckIntervalSeconds = 0.5 });
+
+        Assert.Equal(TimeSpan.FromSeconds(0.5), service.CheckInterval);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-5)]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    public void Non_positive_or_non_finite_check_interval_throws(double seconds)
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            Service(new PriceAlertOptions { CheckIntervalSeconds = seconds }));
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_uses_configured_interval_between_cycles()
+    {
+        using var c = new Ctx();
+
+        var scopeFactory = Substitute.For<IServiceScopeFactory>();
+        scopeFactory.CreateScope().Returns(_ =>
+        {
+            var scopeProvider = Substitute.For<IServiceProvider>();
+            scopeProvider.GetService(typeof(AppDbContext)).Returns(c.Db.NewContext());
+
+            var scope = Substitute.For<IServiceScope>();
+            scope.ServiceProvider.Returns(scopeProvider);
+            return scope;
+        });
+
+        var rootProvider = Substitute.For<IServiceProvider>();
+        rootProvider.GetService(typeof(IServiceScopeFactory)).Returns(scopeFactory);
+
+        var service = new PriceAlertBackgroundService(
+            rootProvider,
+            Options.Create(new PriceAlertOptions { CheckIntervalSeconds = 0.02 }),
+            NullLogger<PriceAlertBackgroundService>.Instance);
+
+        using var cts = new CancellationTokenSource();
+        await service.StartAsync(cts.Token);
+
+        // First cycle runs immediately with no prices; adding a matching price should trigger on a subsequent fast cycle
+        c.Price(900);
+
+        var deadline = DateTime.UtcNow.AddSeconds(3);
+        while (DateTime.UtcNow < deadline && c.Alerts().Count == 0)
+            await Task.Delay(20);
+
+        await service.StopAsync(CancellationToken.None);
 
         Assert.Single(c.Alerts());
     }
