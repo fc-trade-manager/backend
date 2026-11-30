@@ -10,7 +10,7 @@ public class Card
     public string Rarity { get; set; } = string.Empty;
     public string ExternalRef { get; set; } = string.Empty;
     
-    // Relacionamentos da entidade conforme a documentação
+    // Entity relationships
     public ICollection<PriceSnapshot> PriceSnapshots { get; set; } = new List<PriceSnapshot>();
     public ICollection<WatchlistItem> WatchlistItems { get; set; } = new List<WatchlistItem>();
     public ICollection<Trade> Trades { get; set; } = new List<Trade>();

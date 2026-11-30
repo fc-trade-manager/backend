@@ -73,9 +73,9 @@ The trade date (`executedAt`) is set by the server and is not editable, which ke
 
 A card appears once per user (unique `(UserId, CardId)`; duplicate → `409`) and the buy target must be **lower** than the sell target. Targets and prices use the same range (200 to 15,000,000), which is the allowed price range of the game's market as modeled here (different rarities operate on different brackets, but this logic isn't considered on this demo for simplicty reasons).
 
-### 5. Alerts fire once per crossing, not once per minute
+### 5. Alerts fire once per crossing, not once per cycle
 
-A background service evaluates every watchlist item every minute against the latest price. Naively, an alert would be created every minute while the price stays below the target. Instead each item remembers whether each side is **currently triggered**:
+A background service evaluates every watchlist item periodically (every 60 seconds by default, configurable via `PriceAlert:CheckIntervalSeconds`) against the latest price. Naively, an alert would be created on every cycle while the price stays below the target. Instead each item remembers whether each side is **currently triggered**:
 
 - Buy side fires when `price <= targetBuyPrice`; sell side fires when `price >= targetSellPrice`.
 - It fires **only when the condition becomes true** (flag off → on). While it stays true, nothing new is created.
@@ -87,7 +87,7 @@ A background service evaluates every watchlist item every minute against the lat
 flowchart LR
     A["Price registered<br/>POST /api/cards/{id}/prices"] --> B[("PriceSnapshots")]
     S["PriceSimulationBackgroundService<br/>one price per card every full hour"] --> B
-    C["PriceAlertBackgroundService<br/>every 1 minute"] -->|"latest price per watched card"| B
+    C["PriceAlertBackgroundService<br/>every 60s by default"] -->|"latest price per watched card"| B
     C --> D{"AlertRules.Evaluate"}
     D -->|"condition true and flag off"| E["Create Alert<br/>flag = on"]
     D -->|"condition false"| F["flag = off (re-armed)"]
@@ -302,6 +302,8 @@ Interactive docs at `/swagger` in the Development environment. JSON enums are ca
 | GET | `/api/dashboard` | Yes | Profit summary and open positions |
 | GET | `/api/alerts` | Yes | List alerts, newest first |
 | POST | `/api/alerts/{id}/read` | Yes | Mark an alert as read (`204`) |
+| GET | `/health` | No | Liveness probe; returns 200 Healthy when the API is up |
+| GET | `/health/ready` | No | Readiness probe; checks the database connection (200 Healthy or 503 Unhealthy) |
 
 `GET /api/cards` query parameters: `name` (contains), `overall` (minimum), `position`, `rarity`, `page` (default 1), `pageSize` (default 20, 1–100).
 
@@ -389,6 +391,7 @@ In production use environment variables instead: `ConnectionStrings__DefaultConn
 | `JwtSettings:RefreshTokenDays` | 7 | |
 | `PriceSimulation:Enabled` | `true` | Turns the live price generation off (the seed script and manual prices keep working) |
 | `PriceSimulation:FridayBoost` | `true` | Friday rise (+8%, falling until Monday) for cards with overall ≥ 86, as in the seed script |
+| `PriceAlert:CheckIntervalSeconds` | `60` | Interval in seconds between alert evaluation cycles (can be lowered for E2E/API tests) |
 | `Cors:AllowedOrigins` | `[]` (Development: `localhost:3000`, `localhost:5173`) | Add your front-end origin; in production an empty list logs a warning and browsers are blocked |
 
 ### 3. Create the database
@@ -464,7 +467,7 @@ GitHub Actions (`.github/workflows/ci.yml`) restores, builds and tests on every 
 ## Known limitations and roadmap
 
 - **Prices are global** and any authenticated user can register them (acceptable for personal/demo use), but in future releases only the admin will be able to alter prices.
-- Migrations are not applied automatically; there is no Docker Compose or `.env.example` yet (planned).
+- Migrations are not applied automatically; there is no Docker Compose yet (planned).
 - No rate limiting; expired/revoked refresh tokens are never purged.
 - The CSV parser is minimal (comma split, no quoting).
 - Alerts compare against the latest snapshot regardless of its age.
@@ -472,7 +475,7 @@ GitHub Actions (`.github/workflows/ci.yml`) restores, builds and tests on every 
 - The seed script's per-card `noise` and `boost` options are not known to the live generator; use `PriceSimulation:FridayBoost` to turn the Friday rise off for every card.
 - Not implemented: change password / delete account, e-mail or real-time notifications, CSV export.
 
-Roadmap: Docker Compose, health check and structured logs, API tests with Postman, end-to-end (Playwright) and performance (k6) suites in separate repositories, public deployment.
+Roadmap: Docker Compose, API tests with Postman, end-to-end (Playwright) and performance (k6) suites in separate repositories, public deployment.
 
 ## Credits
 

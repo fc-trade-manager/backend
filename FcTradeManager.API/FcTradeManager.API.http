@@ -1,19 +1,19 @@
 @FcTradeManager.API_HostAddress = http://localhost:5041
-@token = cole_o_jwt_aqui
+@token = paste_jwt_here
 
-### Cadastro
+### Register
 POST {{FcTradeManager.API_HostAddress}}/api/auth/register
 Content-Type: application/json
 
-{ "email": "teste@exemplo.com", "username": "teste12_", "displayName": "Teste", "password": "senha1234" }
+{ "email": "test@example.com", "username": "test12_", "displayName": "Test", "password": "password1234" }
 
 ### Login
 POST {{FcTradeManager.API_HostAddress}}/api/auth/login
 Content-Type: application/json
 
-{ "email": "teste@exemplo.com", "password": "senha1234" }
+{ "email": "test@example.com", "password": "password1234" }
 
-### Buscar cartas
+### Search cards
 GET {{FcTradeManager.API_HostAddress}}/api/cards?name=mbapp%C3%A9
 
 ### Watchlist

@@ -14,7 +14,7 @@ public class TradeCalculationService
         _context = context;
     }
 
-    // RN01 e RN02: pure calculation, no database access.
+    // RN01 and RN02: pure calculation, no database access.
     public static decimal CalculateProfit(IEnumerable<Trade> historicalTrades, Trade targetSellTrade)
     {
         if (targetSellTrade.Type != TradeType.Sell) return 0;

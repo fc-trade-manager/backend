@@ -73,9 +73,9 @@ A data do trade (`executedAt`) é definida pelo servidor e não é editável, o 
 
 Uma carta aparece uma vez por usuário (único `(UserId, CardId)`; duplicada → `409`) e a meta de compra deve ser **menor** que a de venda. Metas e preços usam a mesma faixa (200 a 15.000.000), a faixa de preços aceita no mercado conforme modelada aqui (raridades diferentes operam em faixas diferentes, mas essa lógica não é considerada nesta demo por simplicidade).
 
-### 5. Alertas disparam uma vez por cruzamento, não uma vez por minuto
+### 5. Alertas disparam uma vez por cruzamento, não uma vez por ciclo
 
-Um serviço em segundo plano avalia cada item da watchlist a cada minuto contra o último preço. De forma ingênua, um alerta seria criado todo minuto enquanto o preço ficasse abaixo da meta. Em vez disso, cada item lembra se cada lado está **atualmente disparado**:
+Um serviço em segundo plano avalia cada item da watchlist periodicamente (a cada 60 segundos por padrão, configurável via `PriceAlert:CheckIntervalSeconds`) contra o último preço. De forma ingênua, um alerta seria criado a cada ciclo enquanto o preço ficasse abaixo da meta. Em vez disso, cada item lembra se cada lado está **atualmente disparado**:
 
 - O lado de compra dispara com `preço <= metaCompra`; o de venda, com `preço >= metaVenda`.
 - Dispara **somente quando a condição passa a ser verdadeira** (flag desligada → ligada). Enquanto continuar verdadeira, nada novo é criado.
@@ -87,7 +87,7 @@ Um serviço em segundo plano avalia cada item da watchlist a cada minuto contra 
 flowchart LR
     A["Preço registrado<br/>POST /api/cards/{id}/prices"] --> B[("PriceSnapshots")]
     S["PriceSimulationBackgroundService<br/>um preço por carta a cada hora cheia"] --> B
-    C["PriceAlertBackgroundService<br/>a cada 1 minuto"] -->|"último preço por carta observada"| B
+    C["PriceAlertBackgroundService<br/>a cada 60s por padrão"] -->|"último preço por carta observada"| B
     C --> D{"AlertRules.Evaluate"}
     D -->|"condição verdadeira e flag desligada"| E["Cria Alert<br/>flag = ligada"]
     D -->|"condição falsa"| F["flag = desligada (rearmada)"]
@@ -302,6 +302,8 @@ Documentação interativa em `/swagger` no ambiente Development. Enums no JSON s
 | GET | `/api/dashboard` | Sim | Resumo de lucro e posições abertas |
 | GET | `/api/alerts` | Sim | Lista alertas, mais recentes primeiro |
 | POST | `/api/alerts/{id}/read` | Sim | Marca um alerta como lido (`204`) |
+| GET | `/health` | Não | Teste de vida; retorna 200 Healthy se a API estiver online |
+| GET | `/health/ready` | Não | Teste de prontidão; verifica a conexão com o banco (200 Healthy ou 503 Unhealthy) |
 
 Parâmetros de `GET /api/cards`: `name` (contém), `overall` (mínimo), `position`, `rarity`, `page` (padrão 1), `pageSize` (padrão 20, 1–100).
 
@@ -389,6 +391,7 @@ Em produção, use variáveis de ambiente: `ConnectionStrings__DefaultConnection
 | `JwtSettings:RefreshTokenDays` | 7 | |
 | `PriceSimulation:Enabled` | `true` | Desliga a geração de preços ao vivo (o script e os preços manuais continuam funcionando) |
 | `PriceSimulation:FridayBoost` | `true` | Alta de sexta (+8%, caindo até segunda) para cartas com overall ≥ 86, como no script |
+| `PriceAlert:CheckIntervalSeconds` | `60` | Intervalo em segundos entre os ciclos de avaliação de alertas (pode ser reduzido em testes E2E/API) |
 | `Cors:AllowedOrigins` | `[]` (Development: `localhost:3000`, `localhost:5173`) | Adicione a origem do seu front; em produção uma lista vazia gera um aviso e os navegadores são bloqueados |
 
 ### 3. Criar o banco
@@ -464,7 +467,7 @@ O GitHub Actions (`.github/workflows/ci.yml`) restaura, compila e testa a cada p
 ## Limitações conhecidas e roadmap
 
 - **Os preços são globais** e qualquer usuário autenticado pode registrá-los (aceitável para uso pessoal/demo), mas em versões futuras só o admin poderá alterar preços.
-- As migrations não são aplicadas automaticamente; ainda não há Docker Compose nem `.env.example` (planejado).
+- As migrations não são aplicadas automaticamente; ainda não há Docker Compose (planejado).
 - Sem rate limiting; refresh tokens expirados/revogados nunca são removidos.
 - O parser de CSV é mínimo (separa por vírgula, sem aspas).
 - Alertas comparam com o último snapshot, qualquer que seja sua idade.
@@ -472,7 +475,7 @@ O GitHub Actions (`.github/workflows/ci.yml`) restaura, compila e testa a cada p
 - As opções `noise` e `boost` por carta do script não são conhecidas pelo gerador ao vivo; use `PriceSimulation:FridayBoost` para desligar a alta de sexta em todas as cartas.
 - Não implementado: trocar senha / excluir conta, notificações por e-mail ou em tempo real, exportar CSV.
 
-Roadmap: Docker Compose, health check e logs estruturados, testes de API com Postman, suítes ponta a ponta (Playwright) e de performance (k6) em repositórios separados, deploy público.
+Roadmap: Docker Compose, testes de API com Postman, suítes ponta a ponta (Playwright) e de performance (k6) em repositórios separados, deploy público.
 
 ## Créditos
 
