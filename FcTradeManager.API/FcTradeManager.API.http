@@ -5,7 +5,7 @@
 POST {{FcTradeManager.API_HostAddress}}/api/auth/register
 Content-Type: application/json
 
-{ "email": "teste@exemplo.com", "username": "teste12_, "displayName": "Teste", "password": "senha1234" }
+{ "email": "teste@exemplo.com", "username": "teste12_", "displayName": "Teste", "password": "senha1234" }
 
 ### Login
 POST {{FcTradeManager.API_HostAddress}}/api/auth/login
@@ -19,6 +19,12 @@ GET {{FcTradeManager.API_HostAddress}}/api/cards?name=mbapp%C3%A9
 ### Watchlist
 GET {{FcTradeManager.API_HostAddress}}/api/watchlist
 Authorization: Bearer {{token}}
+
+### Health (up)
+GET {{FcTradeManager.API_HostAddress}}/health
+
+### Health (up and database reachable)
+GET {{FcTradeManager.API_HostAddress}}/health/ready
 
 ### Dashboard
 GET {{FcTradeManager.API_HostAddress}}/api/dashboard
