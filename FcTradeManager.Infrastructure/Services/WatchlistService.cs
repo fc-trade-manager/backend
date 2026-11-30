@@ -149,7 +149,7 @@ public class WatchlistService : IWatchlistService
 
     public async Task<WatchlistItemResponseDto> UpdateWatchlistAsync(Guid userId, Guid id, UpdateWatchlistDto dto)
     {
-        if (dto.BuyTarget >= dto.SellTarget)
+        if (dto.TargetBuyPrice >= dto.TargetSellPrice)
             throw new ArgumentException("The target buy price must be less than the target sell price.");
 
         var item = await _context.WatchlistItems
@@ -159,14 +159,14 @@ public class WatchlistService : IWatchlistService
         if (item == null)
             throw new KeyNotFoundException("Watchlist item not found.");
 
-        if (item.BuyTarget != dto.BuyTarget)
+        if (item.BuyTarget != dto.TargetBuyPrice)
             item.BuyAlertTriggered = false;
             
-        if (item.SellTarget != dto.SellTarget)
+        if (item.SellTarget != dto.TargetSellPrice)
             item.SellAlertTriggered = false;
 
-        item.BuyTarget = dto.BuyTarget;
-        item.SellTarget = dto.SellTarget;
+        item.BuyTarget = dto.TargetBuyPrice;
+        item.SellTarget = dto.TargetSellPrice;
 
         await _context.SaveChangesAsync();
 

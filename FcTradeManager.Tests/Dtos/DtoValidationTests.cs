@@ -60,7 +60,7 @@ public class DtoValidationTests
     [InlineData(200, 15_000_000, true)]
     [InlineData(300, 15_000_001, false)]
     public void RN08_watchlist_update_target_ranges(int buy, int sell, bool valid) =>
-        Assert.Equal(valid, IsValid(new UpdateWatchlistDto { BuyTarget = buy, SellTarget = sell }));
+        Assert.Equal(valid, IsValid(new UpdateWatchlistDto { TargetBuyPrice = buy, TargetSellPrice = sell }));
 
     // REGISTER
 

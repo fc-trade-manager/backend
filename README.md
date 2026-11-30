@@ -77,7 +77,7 @@ A card appears once per user (unique `(UserId, CardId)`; duplicate → `409`) an
 
 A background service evaluates every watchlist item every minute against the latest price. Naively, an alert would be created every minute while the price stays below the target. Instead each item remembers whether each side is **currently triggered**:
 
-- Buy side fires when `price <= buyTarget`; sell side fires when `price >= sellTarget`.
+- Buy side fires when `price <= targetBuyPrice`; sell side fires when `price >= targetSellPrice`.
 - It fires **only when the condition becomes true** (flag off → on). While it stays true, nothing new is created.
 - When the price **comes back** across the target, the flag is cleared (re-armed) and a later crossing fires again.
 - **Editing a target resets its flag**, so a new target can fire immediately if the price already satisfies it.
@@ -138,7 +138,7 @@ Automatic prices come from a source hidden behind the `IPriceProvider` interface
 | RN03 | Total profit = sum of the profit of all sales (buys count as zero). |
 | RN04 | The open position of a card can never be negative at any point in time; validated chronologically on create, edit and delete of trades. |
 | RN05 | 24h change compares the last price with a baseline (see decision 6) and is returned in coins and percent. |
-| RN06 | Buy alert when `price <= buyTarget`; sell alert when `price >= sellTarget`. |
+| RN06 | Buy alert when `price <= targetBuyPrice`; sell alert when `price >= targetSellPrice`. |
 | RN07 | An alert fires once per crossing; it is re-armed when the price comes back or when the user changes the target. |
 | RN08 | Prices are between 200 and 15,000,000 coins; trade quantity between 1 and 100. |
 | RN09 | A card appears once per watchlist and the buy target must be lower than the sell target. |
@@ -316,10 +316,10 @@ Interactive docs at `/swagger` in the Development environment. JSON enums are ca
 | `POST /api/auth/refresh` / `logout` | `{ "refreshToken" }` | required |
 | `POST /api/cards/{cardId}/prices` | `{ "price" }` | 200–15,000,000 |
 | `POST /api/watchlist` | `{ "cardId", "targetBuyPrice", "targetSellPrice" }` | both 200–15,000,000; buy < sell |
-| `PUT /api/watchlist/{id}` | `{ "buyTarget", "sellTarget" }` | both 200–15,000,000; buy < sell |
+| `PUT /api/watchlist/{id}` | `{ "targetBuyPrice", "targetSellPrice" }` | both 200–15,000,000; buy < sell |
 | `POST` / `PUT /api/trades` | `{ "cardId", "type", "price", "quantity" }` | price 200–15,000,000; quantity 1–100; `type` is `buy` or `sell` |
 
-> The watchlist create body uses `targetBuyPrice`/`targetSellPrice` while the update body uses `buyTarget`/`sellTarget`. This inconsistency is known and kept for now (the response uses `targetBuyPrice`/`targetSellPrice`).
+> The create body, the update body and the response of the watchlist all use `targetBuyPrice` and `targetSellPrice`.
 
 ### Responses (main shapes)
 
@@ -468,7 +468,6 @@ GitHub Actions (`.github/workflows/ci.yml`) restores, builds and tests on every 
 - No rate limiting; expired/revoked refresh tokens are never purged.
 - The CSV parser is minimal (comma split, no quoting).
 - Alerts compare against the latest snapshot regardless of its age.
-- Watchlist DTO field names differ between create and update (see [API](#api)).
 - Simulated prices are generated for every card that has simulated history, not only watchlist cards.
 - The seed script's per-card `noise` and `boost` options are not known to the live generator; use `PriceSimulation:FridayBoost` to turn the Friday rise off for every card.
 - Not implemented: change password / delete account, e-mail or real-time notifications, CSV export.

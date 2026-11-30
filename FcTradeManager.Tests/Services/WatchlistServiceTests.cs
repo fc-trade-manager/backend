@@ -254,7 +254,7 @@ public class WatchlistServiceTests
         using var c = new Ctx();
         var item = Seed.AddWatch(c.Db.Context, c.U.Id, c.NewCard().Id, 1000, 2000, buyTriggered: true, sellTriggered: true);
 
-        await c.Svc.UpdateWatchlistAsync(c.U.Id, item.Id, new UpdateWatchlistDto { BuyTarget = 800, SellTarget = 2000 });
+        await c.Svc.UpdateWatchlistAsync(c.U.Id, item.Id, new UpdateWatchlistDto { TargetBuyPrice = 800, TargetSellPrice = 2000 });
 
         var saved = c.Db.NewContext().WatchlistItems.Single();
         Assert.Equal(800, saved.BuyTarget);
@@ -268,7 +268,7 @@ public class WatchlistServiceTests
         using var c = new Ctx();
         var item = Seed.AddWatch(c.Db.Context, c.U.Id, c.NewCard().Id, 1000, 2000, buyTriggered: true, sellTriggered: true);
 
-        await c.Svc.UpdateWatchlistAsync(c.U.Id, item.Id, new UpdateWatchlistDto { BuyTarget = 1000, SellTarget = 2500 });
+        await c.Svc.UpdateWatchlistAsync(c.U.Id, item.Id, new UpdateWatchlistDto { TargetBuyPrice = 1000, TargetSellPrice = 2500 });
 
         var saved = c.Db.NewContext().WatchlistItems.Single();
         Assert.True(saved.BuyAlertTriggered);
@@ -281,7 +281,7 @@ public class WatchlistServiceTests
         using var c = new Ctx();
         var item = Seed.AddWatch(c.Db.Context, c.U.Id, c.NewCard().Id, 1000, 2000, buyTriggered: true, sellTriggered: true);
 
-        await c.Svc.UpdateWatchlistAsync(c.U.Id, item.Id, new UpdateWatchlistDto { BuyTarget = 1000, SellTarget = 2000 });
+        await c.Svc.UpdateWatchlistAsync(c.U.Id, item.Id, new UpdateWatchlistDto { TargetBuyPrice = 1000, TargetSellPrice = 2000 });
 
         var saved = c.Db.NewContext().WatchlistItems.Single();
         Assert.True(saved.BuyAlertTriggered);
@@ -295,7 +295,7 @@ public class WatchlistServiceTests
         var item = Seed.AddWatch(c.Db.Context, c.U.Id, c.NewCard().Id, 1000, 2000);
 
         await Assert.ThrowsAsync<ArgumentException>(() =>
-            c.Svc.UpdateWatchlistAsync(c.U.Id, item.Id, new UpdateWatchlistDto { BuyTarget = 2000, SellTarget = 2000 }));
+            c.Svc.UpdateWatchlistAsync(c.U.Id, item.Id, new UpdateWatchlistDto { TargetBuyPrice = 2000, TargetSellPrice = 2000 }));
     }
 
     [Fact]
@@ -306,7 +306,7 @@ public class WatchlistServiceTests
         var theirs = Seed.AddWatch(c.Db.Context, other.Id, c.NewCard().Id, 1000, 2000);
 
         await Assert.ThrowsAsync<KeyNotFoundException>(() =>
-            c.Svc.UpdateWatchlistAsync(c.U.Id, theirs.Id, new UpdateWatchlistDto { BuyTarget = 1, SellTarget = 2 }));
+            c.Svc.UpdateWatchlistAsync(c.U.Id, theirs.Id, new UpdateWatchlistDto { TargetBuyPrice = 1, TargetSellPrice = 2 }));
     }
 
     // REMOVE
