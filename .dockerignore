@@ -1,0 +1,10 @@
+**/bin/
+**/obj/
+**/.vs/
+**/.git
+.github/
+docs/
+FcTradeManager.Tests/
+*.md
+.env*
+**/appsettings.*.local.json
